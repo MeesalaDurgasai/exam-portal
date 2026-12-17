@@ -3,72 +3,187 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Office Exam Intimation Portal</title>
-  <script src="https://tailwindcss.com"></script>
+  <title>Office Exam Intimation & NOC Portal</title>
   <script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --accent: #0d9488;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+    .hidden { display: none !important; }
+
+    /* Login Screen */
+    .auth-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0d9488 100%);
+    }
+    .auth-card {
+      background: var(--card); padding: 36px; border-radius: 16px; width: 100%; max-width: 420px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .auth-badge {
+      display: inline-block; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 10px;
+    }
+    .auth-card h1 { font-size: 22px; color: #0f172a; margin-bottom: 6px; }
+    .auth-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+    /* Navbar */
+    .navbar {
+      background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color: #fff;
+      padding: 16px 32px; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+    .navbar h1 { font-size: 18px; font-weight: 700; }
+    .navbar p { font-size: 12px; color: #93c5fd; margin-top: 2px; }
+
+    /* Layout & Cards */
+    .container { max-width: 1050px; margin: 28px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 24px; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 24px;
+      border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px;
+    }
+    .card-header h2, .card-header h3 { font-size: 16px; color: #0f172a; }
+
+    /* Quota Banner */
+    .quota-banner {
+      background: linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%);
+      border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    }
+    .quota-box {
+      background: #ffffff; border: 2px solid #2563eb; border-radius: 12px; padding: 12px 22px; text-align: right;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.1);
+    }
+    .quota-box span { display: block; font-size: 11px; font-weight: 700; color: #2563eb; text-transform: uppercase; }
+    .quota-box strong { font-size: 28px; color: #1e3a8a; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    label { font-size: 12px; font-weight: 700; color: #334155; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="date"], select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+      transition: border-color 0.2s, box-shadow 0.2s; background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; padding-top: 24px; }
+    .checkbox-row input { width: 17px; height: 17px; accent-color: #0d9488; cursor: pointer; }
+    .checkbox-row label { font-size: 13px; font-weight: 600; color: #0f766e; cursor: pointer; }
+
+    /* Buttons */
+    .btn {
+      border: none; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: #1d4ed8; color: #fff; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-full { width: 100%; padding: 12px; font-size: 14px; }
+    .btn-logout { background: #dc2626; color: #fff; padding: 7px 14px; font-size: 12px; }
+    .btn-logout:hover { background: #b91c1c; }
+    .btn-approve { background: #059669; color: #fff; padding: 5px 10px; font-size: 12px; }
+    .btn-approve:hover { background: #047857; }
+    .btn-reject { background: #e11d48; color: #fff; padding: 5px 10px; font-size: 12px; }
+    .btn-reject:hover { background: #be123c; }
+    .btn-refresh { background: #e2e8f0; color: #1e293b; padding: 6px 12px; font-size: 12px; }
+    .btn-refresh:hover { background: #cbd5e1; }
+
+    /* Alerts & Badges */
+    .alert { padding: 12px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+    .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #d1fae5; color: #065f46; }
+    .badge-rejected { background: #fee2e2; color: #991b1b; }
+    .badge-upsc { background: #e0e7ff; color: #3730a3; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+    th { background: #f8fafc; color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 12px; border-bottom: 2px solid var(--border); }
+    td { padding: 12px; border-bottom: 1px solid var(--border); }
+    tr:hover td { background: #f8fafc; }
+    .admin-card { border-top: 4px solid #0d9488; }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans">
+<body>
 
   <!-- LOGIN SCREEN -->
-  <div id="authSection" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white p-8 rounded-lg shadow-md max-w-md w-full">
-      <h1 class="text-xl font-bold text-blue-900 mb-1">Office Exam Intimation Portal</h1>
-      <p class="text-xs text-slate-500 mb-6">Sign in with your official email to submit or review exam requests.</p>
-      <div id="authError" class="hidden mb-4 p-3 bg-red-100 text-red-700 text-xs rounded"></div>
-      <form onsubmit="handleLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold mb-1">Official Email</label>
-          <input type="email" id="loginEmail" required class="w-full border rounded px-3 py-2 text-sm" />
+  <div id="authSection" class="auth-wrap">
+    <div class="auth-card">
+      <span class="auth-badge">Official Staff Portal</span>
+      <h1>Exam Intimation System</h1>
+      <p>Sign in with your official email to submit or review outside exam requests.</p>
+      <div id="authError" class="alert alert-error hidden"></div>
+      <form onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Official Email</label>
+          <input type="email" id="loginEmail" required placeholder="emp002@office.gov.in" />
         </div>
-        <div>
-          <label class="block text-xs font-bold mb-1">Password</label>
-          <input type="password" id="loginPassword" required class="w-full border rounded px-3 py-2 text-sm" />
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
         </div>
-        <button type="submit" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-semibold py-2 rounded text-sm">
-          Sign In
-        </button>
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-full">Sign In</button>
       </form>
     </div>
   </div>
 
-  <!-- MAIN PORTAL (Hidden until logged in) -->
+  <!-- MAIN PORTAL -->
   <div id="appSection" class="hidden">
-    <nav class="bg-blue-900 text-white px-6 py-4 flex justify-between items-center shadow">
+    <nav class="navbar">
       <div>
-        <h1 class="text-lg font-bold">Office Exam Permission Portal</h1>
-        <p id="userBanner" class="text-xs text-blue-200"></p>
+        <h1>Office Exam Permission Portal</h1>
+        <p id="userBanner"></p>
       </div>
-      <button onclick="handleLogout()" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded text-xs font-semibold">
-        Logout
-      </button>
+      <button onclick="handleLogout()" class="btn btn-logout">Logout</button>
     </nav>
 
-    <main class="max-w-5xl mx-auto p-6 space-y-6">
+    <main class="container">
 
-      <!-- STAFF VIEW -->
-      <div id="staffView" class="space-y-6">
-        <div class="bg-white p-5 rounded-lg shadow flex justify-between items-center">
-          <div>
-            <h2 class="font-bold text-slate-700">Annual Non-UPSC Exam Quota</h2>
-            <p class="text-xs text-slate-500">UPSC examinations are exempt and do not reduce this count.</p>
-          </div>
-          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded text-right">
-            <span class="text-xs font-bold text-blue-700 block">Used This Year</span>
-            <span id="quotaText" class="text-2xl font-bold text-blue-900">0 / 4</span>
-          </div>
+      <!-- QUOTA BANNER -->
+      <div class="card quota-banner">
+        <div>
+          <h2 style="font-size:17px; color:#0f172a;">Annual Non-UPSC Examination Quota</h2>
+          <p style="font-size:13px; color:#475569; margin-top:4px;">
+            Maximum <strong>4 non-UPSC exams</strong> per calendar year. <strong>UPSC</strong> examinations are completely exempt.
+          </p>
         </div>
+        <div class="quota-box">
+          <span>Used This Year</span>
+          <strong id="quotaText">0 / 4</strong>
+        </div>
+      </div>
 
-        <div class="bg-white p-6 rounded-lg shadow">
-          <h3 class="font-bold border-b pb-2 mb-4">New Examination Intimation</h3>
-          <div id="formAlert" class="hidden mb-4 p-3 rounded text-xs font-medium"></div>
-          <form onsubmit="submitExam(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold mb-1">Examination Name *</label>
-              <input type="text" id="examName" required placeholder="e.g., SSC CGL / UPSC CSE" class="w-full border rounded px-3 py-2 text-sm" />
+      <!-- APPLICATION FORM -->
+      <div class="card">
+        <div class="card-header">
+          <h3>New Examination Intimation</h3>
+        </div>
+        <div id="formAlert" class="alert hidden"></div>
+        <form onsubmit="submitExam(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Examination Name *</label>
+              <input type="text" id="examName" required placeholder="e.g., SSC CGL / UPSC CSE" />
             </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">Conducting Body *</label>
-              <select id="conductingBody" onchange="toggleUpscCheck()" class="w-full border rounded px-3 py-2 text-sm">
+            <div class="form-group">
+              <label>Conducting Body *</label>
+              <select id="conductingBody" onchange="toggleUpscCheck()">
                 <option value="UPSC">UPSC</option>
                 <option value="SSC">SSC</option>
                 <option value="State PSC">State PSC</option>
@@ -76,61 +191,60 @@
                 <option value="Other">Other</option>
               </select>
             </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">Last Date to Apply *</label>
-              <input type="date" id="lastDate" required class="w-full border rounded px-3 py-2 text-sm" />
+            <div class="form-group">
+              <label>Last Date to Apply *</label>
+              <input type="date" id="lastDate" required />
             </div>
-            <div class="flex items-center pt-5">
-              <input type="checkbox" id="isUpsc" checked class="w-4 h-4 mr-2" />
-              <label for="isUpsc" class="text-sm font-medium">UPSC Exam (Exempt from 4-exam limit)</label>
+            <div class="checkbox-row">
+              <input type="checkbox" id="isUpsc" checked />
+              <label for="isUpsc">UPSC Exam (Exempt from 4-exam limit)</label>
             </div>
-            <div class="md:col-span-2">
-              <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-5 py-2 rounded text-sm">
-                Submit to Admin Section
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div class="bg-white p-6 rounded-lg shadow">
-          <h3 class="font-bold border-b pb-2 mb-4">My Applications</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-100 text-xs uppercase">
-                <tr>
-                  <th class="p-2">Exam</th>
-                  <th class="p-2">Body</th>
-                  <th class="p-2">Type</th>
-                  <th class="p-2">Last Date</th>
-                  <th class="p-2">Status</th>
-                  <th class="p-2">Admin Remarks</th>
-                </tr>
-              </thead>
-              <tbody id="myAppsTable" class="divide-y"></tbody>
-            </table>
           </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:8px;">Submit Intimation to Admin Section</button>
+        </form>
+      </div>
+
+      <!-- MY APPLICATIONS -->
+      <div class="card">
+        <div class="card-header">
+          <h3>My Submitted Applications</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Exam Name</th>
+                <th>Body</th>
+                <th>Category</th>
+                <th>Last Date</th>
+                <th>Status</th>
+                <th>Admin Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="myAppsTable"></tbody>
+          </table>
         </div>
       </div>
 
       <!-- ADMIN VIEW (Only visible if role === 'ADMIN') -->
-      <div id="adminView" class="hidden bg-white p-6 rounded-lg shadow">
-        <div class="flex justify-between items-center border-b pb-3 mb-4">
-          <h3 class="font-bold text-lg">Admin Section — All Staff Applications</h3>
-          <button onclick="loadDashboard()" class="bg-slate-200 hover:bg-slate-300 px-3 py-1 rounded text-xs font-semibold">Refresh</button>
+      <div id="adminView" class="card admin-card hidden">
+        <div class="card-header">
+          <h3>Admin Section — All Staff Applications</h3>
+          <button onclick="loadDashboard()" class="btn btn-refresh">Refresh List</button>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-100 text-xs uppercase">
+        <div class="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <th class="p-2">Emp ID</th>
-                <th class="p-2">Exam Name</th>
-                <th class="p-2">UPSC?</th>
-                <th class="p-2">Last Date</th>
-                <th class="p-2">Status</th>
-                <th class="p-2">Action</th>
+                <th>Emp ID</th>
+                <th>Exam Name</th>
+                <th>Category</th>
+                <th>Last Date</th>
+                <th>Status</th>
+                <th>Action</th>
               </tr>
             </thead>
-            <tbody id="adminAppsTable" class="divide-y"></tbody>
+            <tbody id="adminAppsTable"></tbody>
           </table>
         </div>
       </div>
@@ -141,23 +255,32 @@
   <script>
     const SUPABASE_URL = 'https://euywyfgyzoixfvmccbjm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Ll5fCXgTZ0GlgMGiT4nD9Q_3kQO1Aft';
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let currentProfile = null;
 
     function toggleUpscCheck() {
       document.getElementById('isUpsc').checked = (document.getElementById('conductingBody').value === 'UPSC');
     }
 
+    function statusBadge(status) {
+      if (status === 'APPROVED') return '<span class="badge badge-approved">APPROVED</span>';
+      if (status === 'REJECTED') return '<span class="badge badge-rejected">REJECTED</span>';
+      return '<span class="badge badge-pending">PENDING</span>';
+    }
+
     async function handleLogin(e) {
       e.preventDefault();
       const errBox = document.getElementById('authError');
+      const btn = document.getElementById('loginBtn');
       errBox.classList.add('hidden');
+      btn.textContent = 'Signing in...';
 
       const email = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPassword').value;
       const { error } = await db.auth.signInWithPassword({ email, password });
 
+      btn.textContent = 'Sign In';
       if (error) {
         errBox.textContent = error.message;
         errBox.classList.remove('hidden');
@@ -184,7 +307,7 @@
       currentProfile = profile;
       document.getElementById('authSection').classList.add('hidden');
       document.getElementById('appSection').classList.remove('hidden');
-      document.getElementById('userBanner').textContent = `${profile.full_name} (${profile.emp_id}) — ${profile.section || 'Office'} [${profile.role}]`;
+      document.getElementById('userBanner').textContent = `${profile.full_name} (${profile.emp_id}) • ${profile.section || 'Office'} • Role: ${profile.role}`;
 
       if (profile.role === 'ADMIN') {
         document.getElementById('adminView').classList.remove('hidden');
@@ -195,42 +318,44 @@
     async function loadDashboard() {
       const year = new Date().getFullYear();
 
-      // Load Staff's own apps
       const { data: myApps } = await db.from('exam_applications')
         .select('*').eq('emp_id', currentProfile.emp_id).order('applied_date', { ascending: false });
 
       const used = (myApps || []).filter(a => a.calendar_year === year && !a.is_upsc && a.status !== 'REJECTED').length;
       document.getElementById('quotaText').textContent = `${used} / 4`;
 
-      document.getElementById('myAppsTable').innerHTML = (myApps || []).map(a => `
-        <tr>
-          <td class="p-2 font-medium">${a.exam_name}</td>
-          <td class="p-2">${a.conducting_body}</td>
-          <td class="p-2">${a.is_upsc ? '<span class="text-blue-700 font-semibold">UPSC (Exempt)</span>' : 'Regular'}</td>
-          <td class="p-2">${a.last_date}</td>
-          <td class="p-2 font-bold">${a.status}</td>
-          <td class="p-2 text-slate-500">${a.admin_remarks || ''}</td>
-        </tr>
-      `).join('');
+      document.getElementById('myAppsTable').innerHTML = (myApps || []).length
+        ? myApps.map(a => `
+          <tr>
+            <td><strong>${a.exam_name}</strong></td>
+            <td>${a.conducting_body}</td>
+            <td>${a.is_upsc ? '<span class="badge badge-upsc">UPSC (Exempt)</span>' : 'Counts to Quota'}</td>
+            <td>${a.last_date}</td>
+            <td>${statusBadge(a.status)}</td>
+            <td style="color:#64748b;">${a.admin_remarks || ''}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" style="text-align:center; color:#64748b;">No applications submitted yet.</td></tr>';
 
-      // If Admin, load all apps sorted by nearest last_date
       if (currentProfile.role === 'ADMIN') {
         const { data: allApps } = await db.from('exam_applications').select('*').order('last_date', { ascending: true });
-        document.getElementById('adminAppsTable').innerHTML = (allApps || []).map(a => `
-          <tr>
-            <td class="p-2 font-bold">${a.emp_id}</td>
-            <td class="p-2">${a.exam_name} (${a.conducting_body})</td>
-            <td class="p-2">${a.is_upsc ? 'Yes' : 'No'}</td>
-            <td class="p-2 text-red-700 font-semibold">${a.last_date}</td>
-            <td class="p-2 font-bold">${a.status}</td>
-            <td class="p-2 space-x-1">
-              ${a.status === 'PENDING' ? `
-                <button onclick="reviewApp(${a.app_id}, 'APPROVED')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-xs">Approve</button>
-                <button onclick="reviewApp(${a.app_id}, 'REJECTED')" class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs">Reject</button>
-              ` : `<span class="text-xs text-slate-500">${a.admin_remarks || ''}</span>`}
-            </td>
-          </tr>
-        `).join('');
+        document.getElementById('adminAppsTable').innerHTML = (allApps || []).length
+          ? allApps.map(a => `
+            <tr>
+              <td><strong>${a.emp_id}</strong></td>
+              <td>${a.exam_name} <span style="color:#64748b;">(${a.conducting_body})</span></td>
+              <td>${a.is_upsc ? '<span class="badge badge-upsc">UPSC Exempt</span>' : 'Regular'}</td>
+              <td style="color:#be123c; font-weight:700;">${a.last_date}</td>
+              <td>${statusBadge(a.status)}</td>
+              <td>
+                ${a.status === 'PENDING' ? `
+                  <button onclick="reviewApp(${a.app_id}, 'APPROVED')" class="btn btn-approve">Approve</button>
+                  <button onclick="reviewApp(${a.app_id}, 'REJECTED')" class="btn btn-reject">Reject</button>
+                ` : `<span style="color:#64748b; font-size:12px;">${a.admin_remarks || ''}</span>`}
+              </td>
+            </tr>
+          `).join('')
+          : '<tr><td colspan="6" style="text-align:center; color:#64748b;">No staff applications found.</td></tr>';
       }
     }
 
@@ -246,13 +371,13 @@
       };
 
       const { error } = await db.from('exam_applications').insert([payload]);
-      alertBox.classList.remove('hidden');
+      alertBox.classList.remove('hidden', 'alert-error', 'alert-success');
       if (error) {
-        alertBox.className = 'mb-4 p-3 rounded text-xs font-medium bg-red-100 text-red-800';
+        alertBox.classList.add('alert-error');
         alertBox.textContent = error.message;
       } else {
-        alertBox.className = 'mb-4 p-3 rounded text-xs font-medium bg-emerald-100 text-emerald-800';
-        alertBox.textContent = 'Intimation submitted successfully!';
+        alertBox.classList.add('alert-success');
+        alertBox.textContent = 'Intimation submitted successfully to Admin Section!';
         e.target.reset();
         toggleUpscCheck();
         loadDashboard();
@@ -260,7 +385,7 @@
     }
 
     async function reviewApp(appId, status) {
-      const remarks = prompt(`Enter remarks for ${status}:`, status === 'APPROVED' ? 'Permitted' : 'Rejected');
+      const remarks = prompt(`Enter Admin remarks for ${status}:`, status === 'APPROVED' ? 'NOC / Permission Granted' : 'Rejected');
       if (remarks === null) return;
       await db.from('exam_applications').update({ status, admin_remarks: remarks }).eq('app_id', appId);
       loadDashboard();
