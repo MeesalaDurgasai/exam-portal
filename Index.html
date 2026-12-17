@@ -94,19 +94,21 @@
 
         <div class="bg-white p-6 rounded-lg shadow">
           <h3 class="font-bold border-b pb-2 mb-4">My Applications</h3>
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-100 text-xs uppercase">
-              <tr>
-                <th class="p-2">Exam</th>
-                <th class="p-2">Body</th>
-                <th class="p-2">Type</th>
-                <th class="p-2">Last Date</th>
-                <th class="p-2">Status</th>
-                <th class="p-2">Admin Remarks</th>
-              </tr>
-            </thead>
-            <tbody id="myAppsTable" class="divide-y"></tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-100 text-xs uppercase">
+                <tr>
+                  <th class="p-2">Exam</th>
+                  <th class="p-2">Body</th>
+                  <th class="p-2">Type</th>
+                  <th class="p-2">Last Date</th>
+                  <th class="p-2">Status</th>
+                  <th class="p-2">Admin Remarks</th>
+                </tr>
+              </thead>
+              <tbody id="myAppsTable" class="divide-y"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -114,29 +116,30 @@
       <div id="adminView" class="hidden bg-white p-6 rounded-lg shadow">
         <div class="flex justify-between items-center border-b pb-3 mb-4">
           <h3 class="font-bold text-lg">Admin Section — All Staff Applications</h3>
-          <button onclick="loadDashboard()" class="bg-slate-200 px-3 py-1 rounded text-xs font-semibold">Refresh</button>
+          <button onclick="loadDashboard()" class="bg-slate-200 hover:bg-slate-300 px-3 py-1 rounded text-xs font-semibold">Refresh</button>
         </div>
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-100 text-xs uppercase">
-            <tr>
-              <th class="p-2">Emp ID</th>
-              <th class="p-2">Exam Name</th>
-              <th class="p-2">UPSC?</th>
-              <th class="p-2">Last Date</th>
-              <th class="p-2">Status</th>
-              <th class="p-2">Action</th>
-            </tr>
-          </thead>
-          <tbody id="adminAppsTable" class="divide-y"></tbody>
-        </table>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-100 text-xs uppercase">
+              <tr>
+                <th class="p-2">Emp ID</th>
+                <th class="p-2">Exam Name</th>
+                <th class="p-2">UPSC?</th>
+                <th class="p-2">Last Date</th>
+                <th class="p-2">Status</th>
+                <th class="p-2">Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminAppsTable" class="divide-y"></tbody>
+          </table>
+        </div>
       </div>
 
     </main>
   </div>
 
   <script>
-    // REPLACE THESE TWO LINES WITH YOUR SUPABASE KEYS
-    const SUPABASE_URL = 'https://euywyfgyzoixfvmccbjm.supabase.co';
+    const SUPABASE_URL = 'https://supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Ll5fCXgTZ0GlgMGiT4nD9Q_3kQO1Aft';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -148,11 +151,14 @@
 
     async function handleLogin(e) {
       e.preventDefault();
-      const email = document.getElementById('loginEmail').value;
+      const errBox = document.getElementById('authError');
+      errBox.classList.add('hidden');
+
+      const email = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPassword').value;
       const { error } = await db.auth.signInWithPassword({ email, password });
+
       if (error) {
-        const errBox = document.getElementById('authError');
         errBox.textContent = error.message;
         errBox.classList.remove('hidden');
       } else {
@@ -169,13 +175,16 @@
       const { data: { user } } = await db.auth.getUser();
       if (!user) return;
 
-      const { data: profile } = await db.from('employees').select('*').eq('user_id', user.id).single();
-      if (!profile) return alert('Employee profile not linked. Contact Admin.');
+      const { data: profile, error } = await db.from('employees').select('*').eq('user_id', user.id).single();
+      if (error || !profile) {
+        alert('Employee profile not linked in employees table. Contact Admin.');
+        return;
+      }
 
       currentProfile = profile;
       document.getElementById('authSection').classList.add('hidden');
       document.getElementById('appSection').classList.remove('hidden');
-      document.getElementById('userBanner').textContent = `${profile.full_name} (${profile.emp_id}) — ${profile.section} [${profile.role}]`;
+      document.getElementById('userBanner').textContent = `${profile.full_name} (${profile.emp_id}) — ${profile.section || 'Office'} [${profile.role}]`;
 
       if (profile.role === 'ADMIN') {
         document.getElementById('adminView').classList.remove('hidden');
@@ -197,7 +206,7 @@
         <tr>
           <td class="p-2 font-medium">${a.exam_name}</td>
           <td class="p-2">${a.conducting_body}</td>
-          <td class="p-2">${a.is_upsc ? 'UPSC (Exempt)' : 'Regular'}</td>
+          <td class="p-2">${a.is_upsc ? '<span class="text-blue-700 font-semibold">UPSC (Exempt)</span>' : 'Regular'}</td>
           <td class="p-2">${a.last_date}</td>
           <td class="p-2 font-bold">${a.status}</td>
           <td class="p-2 text-slate-500">${a.admin_remarks || ''}</td>
@@ -216,9 +225,9 @@
             <td class="p-2 font-bold">${a.status}</td>
             <td class="p-2 space-x-1">
               ${a.status === 'PENDING' ? `
-                <button onclick="reviewApp(${a.app_id}, 'APPROVED')" class="bg-emerald-600 text-white px-2 py-1 rounded text-xs">Approve</button>
-                <button onclick="reviewApp(${a.app_id}, 'REJECTED')" class="bg-red-600 text-white px-2 py-1 rounded text-xs">Reject</button>
-              ` : a.admin_remarks}
+                <button onclick="reviewApp(${a.app_id}, 'APPROVED')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-xs">Approve</button>
+                <button onclick="reviewApp(${a.app_id}, 'REJECTED')" class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs">Reject</button>
+              ` : `<span class="text-xs text-slate-500">${a.admin_remarks || ''}</span>`}
             </td>
           </tr>
         `).join('');
