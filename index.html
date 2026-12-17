@@ -4,11 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Office Exam Intimation & NOC Portal</title>
-  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --primary: #1e3a8a;
-      --primary-hover: #172554;
       --accent: #0d9488;
       --bg: #f1f5f9;
       --card: #ffffff;
@@ -55,7 +53,7 @@
       display: flex; justify-content: space-between; align-items: center;
       border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px;
     }
-    .card-header h2, .card-header h3 { font-size: 16px; color: #0f172a; }
+    .card-header h3 { font-size: 16px; color: #0f172a; }
 
     /* Quota Banner */
     .quota-banner {
@@ -74,8 +72,7 @@
     .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
     label { font-size: 12px; font-weight: 700; color: #334155; }
     input[type="text"], input[type="email"], input[type="password"], input[type="date"], select {
-      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
-      transition: border-color 0.2s, box-shadow 0.2s; background: #fff;
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff;
     }
     input:focus, select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
     .checkbox-row { display: flex; align-items: center; gap: 8px; padding-top: 24px; }
@@ -93,7 +90,7 @@
     .btn-full { width: 100%; padding: 12px; font-size: 14px; }
     .btn-logout { background: #dc2626; color: #fff; padding: 7px 14px; font-size: 12px; }
     .btn-logout:hover { background: #b91c1c; }
-    .btn-approve { background: #059669; color: #fff; padding: 5px 10px; font-size: 12px; }
+    .btn-approve { background: #059669; color: #fff; padding: 5px 10px; font-size: 12px; margin-right: 4px; }
     .btn-approve:hover { background: #047857; }
     .btn-reject { background: #e11d48; color: #fff; padding: 5px 10px; font-size: 12px; }
     .btn-reject:hover { background: #be123c; }
@@ -200,7 +197,7 @@
               <label for="isUpsc">UPSC Exam (Exempt from 4-exam limit)</label>
             </div>
           </div>
-          <button type="submit" class="btn btn-primary" style="margin-top:8px;">Submit Intimation to Admin Section</button>
+          <button type="submit" id="submitBtn" class="btn btn-primary" style="margin-top:8px;">Submit Intimation to Admin Section</button>
         </form>
       </div>
 
@@ -254,10 +251,21 @@
 
   <script>
     const SUPABASE_URL = 'https://euywyfgyzoixfvmccbjm.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_Ll5fCXgTZ0GlgMGiT4nD9Q_3kQO1Aft';
+    const SUPABASE_KEY = 'sb_publishable_Ll5fCXgTZ0GlgMGiT4nD9Q_3kQO1Aft';
 
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let accessToken = localStorage.getItem('sb_access_token') || null;
+    let currentUserId = localStorage.getItem('sb_user_id') || null;
     let currentProfile = null;
+
+    function headers(extra = {}) {
+      const h = {
+        'apikey': SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        ...extra
+      };
+      if (accessToken) h['Authorization'] = `Bearer ${accessToken}`;
+      return h;
+    }
 
     function toggleUpscCheck() {
       document.getElementById('isUpsc').checked = (document.getElementById('conductingBody').value === 'UPSC');
@@ -275,56 +283,89 @@
       const btn = document.getElementById('loginBtn');
       errBox.classList.add('hidden');
       btn.textContent = 'Signing in...';
+      btn.disabled = true;
 
-      const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      const { error } = await db.auth.signInWithPassword({ email, password });
+      try {
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
 
-      btn.textContent = 'Sign In';
-      if (error) {
-        errBox.textContent = error.message;
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error_description || data.msg || 'Invalid login credentials');
+        }
+
+        accessToken = data.access_token;
+        currentUserId = data.user.id;
+        localStorage.setItem('sb_access_token', accessToken);
+        localStorage.setItem('sb_user_id', currentUserId);
+
+        await initApp();
+      } catch (err) {
+        errBox.textContent = err.message;
         errBox.classList.remove('hidden');
-      } else {
-        initApp();
+      } finally {
+        btn.textContent = 'Sign In';
+        btn.disabled = false;
       }
     }
 
-    async function handleLogout() {
-      await db.auth.signOut();
+    function handleLogout() {
+      localStorage.removeItem('sb_access_token');
+      localStorage.removeItem('sb_user_id');
       location.reload();
     }
 
     async function initApp() {
-      const { data: { user } } = await db.auth.getUser();
-      if (!user) return;
+      if (!accessToken || !currentUserId) return;
 
-      const { data: profile, error } = await db.from('employees').select('*').eq('user_id', user.id).single();
-      if (error || !profile) {
-        alert('Employee profile not linked in employees table. Contact Admin.');
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/employees?user_id=eq.${currentUserId}&select=*`, {
+        headers: headers()
+      });
+
+      if (res.status === 401) {
+        handleLogout();
         return;
       }
 
-      currentProfile = profile;
+      const profiles = await res.json();
+      if (!profiles || !profiles.length) {
+        alert('Employee profile not found in database. Please ensure RLS policy allows SELECT on employees.');
+        return;
+      }
+
+      currentProfile = profiles[0];
       document.getElementById('authSection').classList.add('hidden');
       document.getElementById('appSection').classList.remove('hidden');
-      document.getElementById('userBanner').textContent = `${profile.full_name} (${profile.emp_id}) • ${profile.section || 'Office'} • Role: ${profile.role}`;
+      document.getElementById('userBanner').textContent = `${currentProfile.full_name} (${currentProfile.emp_id}) • ${currentProfile.section || 'Office'} • Role: ${currentProfile.role}`;
 
-      if (profile.role === 'ADMIN') {
+      if (currentProfile.role === 'ADMIN') {
         document.getElementById('adminView').classList.remove('hidden');
       }
-      loadDashboard();
+      await loadDashboard();
     }
 
     async function loadDashboard() {
       const year = new Date().getFullYear();
 
-      const { data: myApps } = await db.from('exam_applications')
-        .select('*').eq('emp_id', currentProfile.emp_id).order('applied_date', { ascending: false });
+      // Load Staff's own apps
+      const myRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/exam_applications?emp_id=eq.${currentProfile.emp_id}&order=applied_date.desc`,
+        { headers: headers() }
+      );
+      const myApps = await myRes.json();
 
-      const used = (myApps || []).filter(a => a.calendar_year === year && !a.is_upsc && a.status !== 'REJECTED').length;
+      const used = (Array.isArray(myApps) ? myApps : []).filter(
+        a => a.calendar_year === year && !a.is_upsc && a.status !== 'REJECTED'
+      ).length;
       document.getElementById('quotaText').textContent = `${used} / 4`;
 
-      document.getElementById('myAppsTable').innerHTML = (myApps || []).length
+      document.getElementById('myAppsTable').innerHTML = (Array.isArray(myApps) && myApps.length)
         ? myApps.map(a => `
           <tr>
             <td><strong>${a.exam_name}</strong></td>
@@ -337,9 +378,15 @@
         `).join('')
         : '<tr><td colspan="6" style="text-align:center; color:#64748b;">No applications submitted yet.</td></tr>';
 
+      // If Admin, load all apps sorted by nearest last_date
       if (currentProfile.role === 'ADMIN') {
-        const { data: allApps } = await db.from('exam_applications').select('*').order('last_date', { ascending: true });
-        document.getElementById('adminAppsTable').innerHTML = (allApps || []).length
+        const allRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/exam_applications?order=last_date.asc`,
+          { headers: headers() }
+        );
+        const allApps = await allRes.json();
+
+        document.getElementById('adminAppsTable').innerHTML = (Array.isArray(allApps) && allApps.length)
           ? allApps.map(a => `
             <tr>
               <td><strong>${a.emp_id}</strong></td>
@@ -362,6 +409,10 @@
     async function submitExam(e) {
       e.preventDefault();
       const alertBox = document.getElementById('formAlert');
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+
       const payload = {
         emp_id: currentProfile.emp_id,
         exam_name: document.getElementById('examName').value.trim(),
@@ -370,25 +421,38 @@
         is_upsc: document.getElementById('isUpsc').checked
       };
 
-      const { error } = await db.from('exam_applications').insert([payload]);
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/exam_applications`, {
+        method: 'POST',
+        headers: headers({ 'Prefer': 'return=representation' }),
+        body: JSON.stringify(payload)
+      });
+
       alertBox.classList.remove('hidden', 'alert-error', 'alert-success');
-      if (error) {
+      if (!res.ok) {
+        const err = await res.json();
         alertBox.classList.add('alert-error');
-        alertBox.textContent = error.message;
+        alertBox.textContent = err.message || 'Submission blocked by rule validation.';
       } else {
         alertBox.classList.add('alert-success');
         alertBox.textContent = 'Intimation submitted successfully to Admin Section!';
         e.target.reset();
         toggleUpscCheck();
-        loadDashboard();
+        await loadDashboard();
       }
+      btn.disabled = false;
+      btn.textContent = 'Submit Intimation to Admin Section';
     }
 
     async function reviewApp(appId, status) {
       const remarks = prompt(`Enter Admin remarks for ${status}:`, status === 'APPROVED' ? 'NOC / Permission Granted' : 'Rejected');
       if (remarks === null) return;
-      await db.from('exam_applications').update({ status, admin_remarks: remarks }).eq('app_id', appId);
-      loadDashboard();
+
+      await fetch(`${SUPABASE_URL}/rest/v1/exam_applications?app_id=eq.${appId}`, {
+        method: 'PATCH',
+        headers: headers(),
+        body: JSON.stringify({ status, admin_remarks: remarks })
+      });
+      await loadDashboard();
     }
 
     initApp();
