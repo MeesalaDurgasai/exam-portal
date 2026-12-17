@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Office Exam Intimation Portal</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+
+  <!-- LOGIN SCREEN -->
+  <div id="authSection" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-lg shadow-md max-w-md w-full">
+      <h1 class="text-xl font-bold text-blue-900 mb-1">Office Exam Intimation Portal</h1>
+      <p class="text-xs text-slate-500 mb-6">Sign in with your official email to submit or review exam requests.</p>
+      <div id="authError" class="hidden mb-4 p-3 bg-red-100 text-red-700 text-xs rounded"></div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold mb-1">Official Email</label>
+          <input type="email" id="loginEmail" required class="w-full border rounded px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Password</label>
+          <input type="password" id="loginPassword" required class="w-full border rounded px-3 py-2 text-sm" />
+        </div>
+        <button type="submit" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-semibold py-2 rounded text-sm">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN PORTAL (Hidden until logged in) -->
+  <div id="appSection" class="hidden">
+    <nav class="bg-blue-900 text-white px-6 py-4 flex justify-between items-center shadow">
+      <div>
+        <h1 class="text-lg font-bold">Office Exam Permission Portal</h1>
+        <p id="userBanner" class="text-xs text-blue-200"></p>
+      </div>
+      <button onclick="handleLogout()" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded text-xs font-semibold">
+        Logout
+      </button>
+    </nav>
+
+    <main class="max-w-5xl mx-auto p-6 space-y-6">
+
+      <!-- STAFF VIEW -->
+      <div id="staffView" class="space-y-6">
+        <div class="bg-white p-5 rounded-lg shadow flex justify-between items-center">
+          <div>
+            <h2 class="font-bold text-slate-700">Annual Non-UPSC Exam Quota</h2>
+            <p class="text-xs text-slate-500">UPSC examinations are exempt and do not reduce this count.</p>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded text-right">
+            <span class="text-xs font-bold text-blue-700 block">Used This Year</span>
+            <span id="quotaText" class="text-2xl font-bold text-blue-900">0 / 4</span>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow">
+          <h3 class="font-bold border-b pb-2 mb-4">New Examination Intimation</h3>
+          <div id="formAlert" class="hidden mb-4 p-3 rounded text-xs font-medium"></div>
+          <form onsubmit="submitExam(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold mb-1">Examination Name *</label>
+              <input type="text" id="examName" required placeholder="e.g., SSC CGL / UPSC CSE" class="w-full border rounded px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Conducting Body *</label>
+              <select id="conductingBody" onchange="toggleUpscCheck()" class="w-full border rounded px-3 py-2 text-sm">
+                <option value="UPSC">UPSC</option>
+                <option value="SSC">SSC</option>
+                <option value="State PSC">State PSC</option>
+                <option value="Banking / RBI">Banking / RBI</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Last Date to Apply *</label>
+              <input type="date" id="lastDate" required class="w-full border rounded px-3 py-2 text-sm" />
+            </div>
+            <div class="flex items-center pt-5">
+              <input type="checkbox" id="isUpsc" checked class="w-4 h-4 mr-2" />
+              <label for="isUpsc" class="text-sm font-medium">UPSC Exam (Exempt from 4-exam limit)</label>
+            </div>
+            <div class="md:col-span-2">
+              <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-5 py-2 rounded text-sm">
+                Submit to Admin Section
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow">
+          <h3 class="font-bold border-b pb-2 mb-4">My Applications</h3>
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-100 text-xs uppercase">
+              <tr>
+                <th class="p-2">Exam</th>
+                <th class="p-2">Body</th>
+                <th class="p-2">Type</th>
+                <th class="p-2">Last Date</th>
+                <th class="p-2">Status</th>
+                <th class="p-2">Admin Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="myAppsTable" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ADMIN VIEW (Only visible if role === 'ADMIN') -->
+      <div id="adminView" class="hidden bg-white p-6 rounded-lg shadow">
+        <div class="flex justify-between items-center border-b pb-3 mb-4">
+          <h3 class="font-bold text-lg">Admin Section — All Staff Applications</h3>
+          <button onclick="loadDashboard()" class="bg-slate-200 px-3 py-1 rounded text-xs font-semibold">Refresh</button>
+        </div>
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-100 text-xs uppercase">
+            <tr>
+              <th class="p-2">Emp ID</th>
+              <th class="p-2">Exam Name</th>
+              <th class="p-2">UPSC?</th>
+              <th class="p-2">Last Date</th>
+              <th class="p-2">Status</th>
+              <th class="p-2">Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminAppsTable" class="divide-y"></tbody>
+        </table>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // REPLACE THESE TWO LINES WITH YOUR SUPABASE KEYS
+    const SUPABASE_URL = 'https://euywyfgyzoixfvmccbjm.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Ll5fCXgTZ0GlgMGiT4nD9Q_3kQO1Aft';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentProfile = null;
+
+    function toggleUpscCheck() {
+      document.getElementById('isUpsc').checked = (document.getElementById('conductingBody').value === 'UPSC');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        const errBox = document.getElementById('authError');
+        errBox.textContent = error.message;
+        errBox.classList.remove('hidden');
+      } else {
+        initApp();
+      }
+    }
+
+    async function handleLogout() {
+      await db.auth.signOut();
+      location.reload();
+    }
+
+    async function initApp() {
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) return;
+
+      const { data: profile } = await db.from('employees').select('*').eq('user_id', user.id).single();
+      if (!profile) return alert('Employee profile not linked. Contact Admin.');
+
+      currentProfile = profile;
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      document.getElementById('userBanner').textContent = `${profile.full_name} (${profile.emp_id}) — ${profile.section} [${profile.role}]`;
+
+      if (profile.role === 'ADMIN') {
+        document.getElementById('adminView').classList.remove('hidden');
+      }
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const year = new Date().getFullYear();
+
+      // Load Staff's own apps
+      const { data: myApps } = await db.from('exam_applications')
+        .select('*').eq('emp_id', currentProfile.emp_id).order('applied_date', { ascending: false });
+
+      const used = (myApps || []).filter(a => a.calendar_year === year && !a.is_upsc && a.status !== 'REJECTED').length;
+      document.getElementById('quotaText').textContent = `${used} / 4`;
+
+      document.getElementById('myAppsTable').innerHTML = (myApps || []).map(a => `
+        <tr>
+          <td class="p-2 font-medium">${a.exam_name}</td>
+          <td class="p-2">${a.conducting_body}</td>
+          <td class="p-2">${a.is_upsc ? 'UPSC (Exempt)' : 'Regular'}</td>
+          <td class="p-2">${a.last_date}</td>
+          <td class="p-2 font-bold">${a.status}</td>
+          <td class="p-2 text-slate-500">${a.admin_remarks || ''}</td>
+        </tr>
+      `).join('');
+
+      // If Admin, load all apps sorted by nearest last_date
+      if (currentProfile.role === 'ADMIN') {
+        const { data: allApps } = await db.from('exam_applications').select('*').order('last_date', { ascending: true });
+        document.getElementById('adminAppsTable').innerHTML = (allApps || []).map(a => `
+          <tr>
+            <td class="p-2 font-bold">${a.emp_id}</td>
+            <td class="p-2">${a.exam_name} (${a.conducting_body})</td>
+            <td class="p-2">${a.is_upsc ? 'Yes' : 'No'}</td>
+            <td class="p-2 text-red-700 font-semibold">${a.last_date}</td>
+            <td class="p-2 font-bold">${a.status}</td>
+            <td class="p-2 space-x-1">
+              ${a.status === 'PENDING' ? `
+                <button onclick="reviewApp(${a.app_id}, 'APPROVED')" class="bg-emerald-600 text-white px-2 py-1 rounded text-xs">Approve</button>
+                <button onclick="reviewApp(${a.app_id}, 'REJECTED')" class="bg-red-600 text-white px-2 py-1 rounded text-xs">Reject</button>
+              ` : a.admin_remarks}
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    async function submitExam(e) {
+      e.preventDefault();
+      const alertBox = document.getElementById('formAlert');
+      const payload = {
+        emp_id: currentProfile.emp_id,
+        exam_name: document.getElementById('examName').value.trim(),
+        conducting_body: document.getElementById('conductingBody').value,
+        last_date: document.getElementById('lastDate').value,
+        is_upsc: document.getElementById('isUpsc').checked
+      };
+
+      const { error } = await db.from('exam_applications').insert([payload]);
+      alertBox.classList.remove('hidden');
+      if (error) {
+        alertBox.className = 'mb-4 p-3 rounded text-xs font-medium bg-red-100 text-red-800';
+        alertBox.textContent = error.message;
+      } else {
+        alertBox.className = 'mb-4 p-3 rounded text-xs font-medium bg-emerald-100 text-emerald-800';
+        alertBox.textContent = 'Intimation submitted successfully!';
+        e.target.reset();
+        toggleUpscCheck();
+        loadDashboard();
+      }
+    }
+
+    async function reviewApp(appId, status) {
+      const remarks = prompt(`Enter remarks for ${status}:`, status === 'APPROVED' ? 'Permitted' : 'Rejected');
+      if (remarks === null) return;
+      await db.from('exam_applications').update({ status, admin_remarks: remarks }).eq('app_id', appId);
+      loadDashboard();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
